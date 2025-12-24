@@ -1,0 +1,194 @@
+import { useState } from "react";
+import { Mail, Star, Archive, Trash2, Reply, AlertCircle, Clock, CheckCircle2 } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
+interface Email {
+  id: number;
+  from: string;
+  email: string;
+  subject: string;
+  preview: string;
+  time: string;
+  starred: boolean;
+  priority: "urgent" | "normal" | "low";
+  aiSummary?: string;
+  aiAction?: string;
+}
+
+const emails: Email[] = [
+  {
+    id: 1,
+    from: "Sarah Johnson",
+    email: "sarah@company.com",
+    subject: "Q4 Budget Approval Required",
+    preview: "Hi John, I need your approval on the Q4 budget proposal by end of day...",
+    time: "10:30 AM",
+    starred: true,
+    priority: "urgent",
+    aiSummary: "Budget approval request with EOD deadline",
+    aiAction: "Approve or discuss budget concerns",
+  },
+  {
+    id: 2,
+    from: "Marketing Team",
+    email: "marketing@company.com",
+    subject: "Campaign Results - November 2024",
+    preview: "The November campaign results are in! We've seen a 23% increase in...",
+    time: "9:15 AM",
+    starred: false,
+    priority: "normal",
+    aiSummary: "23% increase in campaign performance",
+  },
+  {
+    id: 3,
+    from: "David Chen",
+    email: "david.chen@partner.com",
+    subject: "Partnership Proposal",
+    preview: "Following our discussion last week, I wanted to share our partnership...",
+    time: "Yesterday",
+    starred: true,
+    priority: "normal",
+    aiSummary: "Partnership proposal follow-up",
+    aiAction: "Schedule meeting to discuss terms",
+  },
+  {
+    id: 4,
+    from: "HR Department",
+    email: "hr@company.com",
+    subject: "Holiday Schedule Reminder",
+    preview: "This is a reminder about the upcoming holiday schedule...",
+    time: "Yesterday",
+    starred: false,
+    priority: "low",
+  },
+];
+
+const priorityStyles = {
+  urgent: "bg-destructive/20 text-destructive border-destructive/30",
+  normal: "bg-info/20 text-info border-info/30",
+  low: "bg-muted text-muted-foreground border-muted",
+};
+
+const EmailIntelligence = () => {
+  const [emailList, setEmailList] = useState(emails);
+  const [selectedEmail, setSelectedEmail] = useState<Email | null>(null);
+
+  const toggleStar = (id: number) => {
+    setEmailList(emailList.map(email =>
+      email.id === id ? { ...email, starred: !email.starred } : email
+    ));
+  };
+
+  const urgentCount = emailList.filter(e => e.priority === "urgent").length;
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold text-foreground">Email Intelligence</h2>
+          <p className="text-muted-foreground">AI-powered email summaries and prioritization</p>
+        </div>
+        <Badge variant="outline" className={priorityStyles.urgent}>
+          <AlertCircle className="h-3 w-3 mr-1" />
+          {urgentCount} urgent
+        </Badge>
+      </div>
+
+      {/* Quick Stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { label: "Unread", value: "12", icon: Mail },
+          { label: "Starred", value: "5", icon: Star },
+          { label: "Requires Action", value: "3", icon: Clock },
+          { label: "Processed Today", value: "28", icon: CheckCircle2 },
+        ].map((stat) => (
+          <Card key={stat.label} className="glass-card">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <stat.icon className="h-4 w-4 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-foreground">{stat.value}</p>
+                <p className="text-xs text-muted-foreground">{stat.label}</p>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Email List */}
+      <Card className="glass-card">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Mail className="h-5 w-5 text-primary" />
+            Priority Inbox
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {emailList.map((email) => (
+            <div
+              key={email.id}
+              onClick={() => setSelectedEmail(email)}
+              className={`
+                p-4 rounded-lg cursor-pointer transition-all duration-200
+                ${selectedEmail?.id === email.id 
+                  ? "bg-primary/10 border border-primary/30" 
+                  : "bg-secondary/30 hover:bg-secondary/50 border border-transparent"
+                }
+              `}
+            >
+              <div className="flex items-start gap-4">
+                <Avatar className="h-10 w-10 border border-border">
+                  <AvatarFallback className="bg-primary/20 text-primary text-sm">
+                    {email.from.split(" ").map(n => n[0]).join("")}
+                  </AvatarFallback>
+                </Avatar>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-medium text-foreground text-sm">{email.from}</span>
+                    <Badge variant="outline" className={`text-xs ${priorityStyles[email.priority]}`}>
+                      {email.priority}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground ml-auto">{email.time}</span>
+                  </div>
+                  <p className="text-sm font-medium text-foreground mb-1 truncate">{email.subject}</p>
+                  <p className="text-xs text-muted-foreground truncate">{email.preview}</p>
+                  
+                  {email.aiSummary && (
+                    <div className="mt-2 p-2 rounded bg-primary/5 border border-primary/20">
+                      <p className="text-xs text-primary font-medium mb-1">AI Summary</p>
+                      <p className="text-xs text-muted-foreground">{email.aiSummary}</p>
+                      {email.aiAction && (
+                        <p className="text-xs text-foreground mt-1">
+                          <span className="text-primary">Suggested action:</span> {email.aiAction}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => { e.stopPropagation(); toggleStar(email.id); }}
+                    className={email.starred ? "text-warning" : "text-muted-foreground"}
+                  >
+                    <Star className={`h-4 w-4 ${email.starred ? "fill-warning" : ""}`} />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default EmailIntelligence;
