@@ -82,6 +82,17 @@ const EmailIntelligence = () => {
     ));
   };
 
+  const archiveEmail = (id: number) => {
+    setEmailList(emailList.filter(email => email.id !== id));
+  };
+
+  const replyToEmail = (id: number) => {
+    const email = emailList.find(e => e.id === id);
+    if (email) {
+      window.location.href = `mailto:${email.email}?subject=Re: ${email.subject}`;
+    }
+  };
+
   const urgentCount = emailList.filter(e => e.priority === "urgent").length;
 
   return (
@@ -133,13 +144,7 @@ const EmailIntelligence = () => {
             <div
               key={email.id}
               onClick={() => setSelectedEmail(email)}
-              className={`
-                p-4 rounded-lg cursor-pointer transition-all duration-200
-                ${selectedEmail?.id === email.id 
-                  ? "bg-primary/10 border border-primary/30" 
-                  : "bg-secondary/30 hover:bg-secondary/50 border border-transparent"
-                }
-              `}
+              className="p-4 rounded-lg transition-all duration-200"
             >
               <div className="flex items-start gap-4">
                 <Avatar className="h-10 w-10 border border-border">
@@ -180,6 +185,22 @@ const EmailIntelligence = () => {
                     className={email.starred ? "text-warning" : "text-muted-foreground"}
                   >
                     <Star className={`h-4 w-4 ${email.starred ? "fill-warning" : ""}`} />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => { e.stopPropagation(); replyToEmail(email.id); }}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    <Reply className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => { e.stopPropagation(); archiveEmail(email.id); }}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    <Archive className="h-4 w-4" />
                   </Button>
                 </div>
               </div>

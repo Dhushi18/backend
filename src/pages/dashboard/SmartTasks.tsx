@@ -10,6 +10,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 
 interface Task {
@@ -39,16 +45,27 @@ const priorityColors = {
 const SmartTasks = () => {
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [newTaskTitle, setNewTaskTitle] = useState("");
-  const { toast } = useToast();
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const [editTitle, setEditTitle] = useState("");
 
   const toggleTask = (id: number) => {
     setTasks(tasks.map(task => 
       task.id === id ? { ...task, completed: !task.completed } : task
     ));
-    toast({
-      title: "Task updated",
-      description: "Task status has been changed.",
-    });
+  };
+
+  const editTask = (task: Task) => {
+    setEditingTask(task);
+    setEditTitle(task.title);
+  };
+
+  const saveEdit = () => {
+    if (!editTitle.trim() || !editingTask) return;
+    setTasks(tasks.map(task => 
+      task.id === editingTask.id ? { ...task, title: editTitle } : task
+    ));
+    setEditingTask(null);
+    setEditTitle("");
   };
 
   const addTask = () => {
@@ -64,18 +81,10 @@ const SmartTasks = () => {
     
     setTasks([newTask, ...tasks]);
     setNewTaskTitle("");
-    toast({
-      title: "Task created",
-      description: "New task has been added to your list.",
-    });
   };
 
   const deleteTask = (id: number) => {
     setTasks(tasks.filter(task => task.id !== id));
-    toast({
-      title: "Task deleted",
-      description: "Task has been removed from your list.",
-    });
   };
 
   const activeTasks = tasks.filter(t => !t.completed);
@@ -160,7 +169,7 @@ const SmartTasks = () => {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => editTask(task)}>
                     <Edit2 className="h-4 w-4 mr-2" />
                     Edit
                   </DropdownMenuItem>
@@ -213,6 +222,31 @@ const SmartTasks = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Edit Dialog */}
+      <Dialog open={!!editingTask} onOpenChange={() => setEditingTask(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Task</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              onKeyPress={(e) => e.key === "Enter" && saveEdit()}
+              placeholder="Task title"
+            />
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setEditingTask(null)}>
+                Cancel
+              </Button>
+              <Button onClick={saveEdit}>
+                Save
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

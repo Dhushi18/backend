@@ -16,9 +16,10 @@ interface CalendarEvent {
   attendees?: number;
   conflict?: boolean;
   aiSuggested?: boolean;
+  completed?: boolean;
 }
 
-const events: CalendarEvent[] = [
+const initialEvents: CalendarEvent[] = [
   { id: 1, title: "Team standup", time: "09:00", duration: "30m", type: "meeting", attendees: 5 },
   { id: 2, title: "Client presentation", time: "11:00", duration: "1h", type: "meeting", attendees: 3, conflict: true },
   { id: 3, title: "Lunch break", time: "12:00", duration: "1h", type: "reminder", aiSuggested: true },
@@ -26,9 +27,51 @@ const events: CalendarEvent[] = [
   { id: 5, title: "Deep work session", time: "15:30", duration: "2h", type: "task", aiSuggested: true },
 ];
 
+const getEventsForDate = (date: Date) => {
+  const dateStr = date.toDateString();
+  const eventsByDate: { [key: string]: CalendarEvent[] } = {
+    [currentDate.toDateString()]: initialEvents,
+    [new Date(currentDate.getTime() + 86400000).toDateString()]: [
+      { id: 6, title: "Project planning", time: "10:00", duration: "2h", type: "meeting", attendees: 6 },
+      { id: 7, title: "Code review", time: "15:00", duration: "1h", type: "task" },
+    ],
+    [new Date(currentDate.getTime() - 86400000).toDateString()]: [
+      { id: 8, title: "Team retrospective", time: "14:00", duration: "1h", type: "meeting", attendees: 8 },
+    ],
+  };
+  return eventsByDate[dateStr] || [];
+};
+
+const getEventsForWeek = (date: Date) => {
+  const events = [];
+  for (let i = 0; i < 7; i++) {
+    const day = new Date(date.getTime() + i * 86400000);
+    events.push(...getEventsForDate(day));
+  }
+  return events;
+};
+
 const CalendarScheduling = () => {
   const [selectedDate, setSelectedDate] = useState(currentDate);
   const [viewMode, setViewMode] = useState<"day" | "week">("day");
+  const [completedEvents, setCompletedEvents] = useState<number[]>([]);
+
+  const displayEvents = viewMode === "day" ? getEventsForDate(selectedDate) : getEventsForWeek(selectedDate);
+
+  const handleEventClick = (eventId: number) => {
+    const event = displayEvents.find(e => e.id === eventId);
+    if (event?.type === "meeting") {
+      window.open('https://meet.google.com', '_blank');
+    }
+  };
+
+  const handleEventComplete = (eventId: number) => {
+    setCompletedEvents(prev => 
+      prev.includes(eventId) 
+        ? prev.filter(id => id !== eventId)
+        : [...prev, eventId]
+    );
+  };
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear();
@@ -147,7 +190,7 @@ const CalendarScheduling = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {events.map((event) => (
+            {displayEvents.map((event) => (
               <div
                 key={event.id}
                 className={`
@@ -156,12 +199,15 @@ const CalendarScheduling = () => {
                     ? "bg-destructive/10 border-destructive/30" 
                     : "bg-secondary/30 border-transparent hover:border-primary/30"
                   }
+                  ${completedEvents.includes(event.id) ? "opacity-60" : ""}
                 `}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="font-medium text-foreground">{event.title}</span>
+                      <span className={`font-medium ${
+                        completedEvents.includes(event.id) ? "line-through text-muted-foreground" : "text-foreground"
+                      }`}>{event.title}</span>
                       {event.conflict && (
                         <Badge variant="outline" className="bg-destructive/20 text-destructive border-destructive/30 text-xs">
                           <AlertTriangle className="h-3 w-3 mr-1" />
@@ -187,19 +233,32 @@ const CalendarScheduling = () => {
                       )}
                     </div>
                   </div>
-                  {event.type === "meeting" && (
-                    <Button variant="outline" size="sm">
-                      <Video className="h-4 w-4 mr-2" />
-                      Join
+                  <div className="flex gap-2">
+                    {event.type === "meeting" && !completedEvents.includes(event.id) && (
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => handleEventClick(event.id)}
+                      >
+                        <Video className="h-4 w-4 mr-2" />
+                        Join
+                      </Button>
+                    )}
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => handleEventComplete(event.id)}
+                    >
+                      {completedEvents.includes(event.id) ? "Undo" : "Complete"}
                     </Button>
-                  )}
+                  </div>
                 </div>
               </div>
             ))}
 
-            {events.length === 0 && (
+            {displayEvents.length === 0 && (
               <div className="text-center py-8 text-muted-foreground">
-                No events scheduled for this day
+                No events scheduled for this {viewMode === "day" ? "day" : "week"}
               </div>
             )}
           </CardContent>

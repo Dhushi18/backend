@@ -1,11 +1,17 @@
 import { useState } from "react";
-import { Bell, Plus, Clock, Calendar, Trash2, ToggleLeft, ToggleRight } from "lucide-react";
+import { Bell, Plus, Clock, Calendar, Trash2, Edit2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 interface Reminder {
   id: number;
@@ -15,6 +21,7 @@ interface Reminder {
   type: "follow-up" | "deadline" | "meeting" | "custom";
   enabled: boolean;
   aiSuggested?: boolean;
+  description?: string;
 }
 
 const initialReminders: Reminder[] = [
@@ -35,44 +42,70 @@ const typeStyles = {
 const Reminders = () => {
   const [reminders, setReminders] = useState(initialReminders);
   const [newReminder, setNewReminder] = useState("");
-  const { toast } = useToast();
+  const [newTime, setNewTime] = useState("");
+  const [newDate, setNewDate] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [editingReminder, setEditingReminder] = useState<Reminder | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editTime, setEditTime] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editDescription, setEditDescription] = useState("");
 
   const toggleReminder = (id: number) => {
     setReminders(reminders.map(r =>
       r.id === id ? { ...r, enabled: !r.enabled } : r
     ));
-    toast({
-      title: "Reminder updated",
-      description: "Notification settings have been changed.",
-    });
   };
 
   const deleteReminder = (id: number) => {
     setReminders(reminders.filter(r => r.id !== id));
-    toast({
-      title: "Reminder deleted",
-      description: "Reminder has been removed.",
-    });
+  };
+
+  const editReminder = (reminder: Reminder) => {
+    setEditingReminder(reminder);
+    setEditTitle(reminder.title);
+    setEditTime(reminder.time);
+    setEditDate(reminder.date);
+    setEditDescription(reminder.description || "");
+  };
+
+  const saveEdit = () => {
+    if (!editTitle.trim() || !editingReminder) return;
+    setReminders(reminders.map(r => 
+      r.id === editingReminder.id ? {
+        ...r,
+        title: editTitle,
+        time: editTime || r.time,
+        date: editDate || r.date,
+        description: editDescription
+      } : r
+    ));
+    setEditingReminder(null);
+    setEditTitle("");
+    setEditTime("");
+    setEditDate("");
+    setEditDescription("");
   };
 
   const addReminder = () => {
-    if (!newReminder.trim()) return;
+    if (!editTitle.trim()) return;
     
     const reminder: Reminder = {
       id: Date.now(),
-      title: newReminder,
-      time: "12:00 PM",
-      date: "Today",
+      title: editTitle,
+      time: editTime || "12:00",
+      date: editDate || new Date().toISOString().split('T')[0],
       type: "custom",
       enabled: true,
+      description: editDescription,
     };
     
     setReminders([reminder, ...reminders]);
-    setNewReminder("");
-    toast({
-      title: "Reminder created",
-      description: "New reminder has been added.",
-    });
+    setEditingReminder(null);
+    setEditTitle("");
+    setEditTime("");
+    setEditDate("");
+    setEditDescription("");
   };
 
   const activeReminders = reminders.filter(r => r.enabled);
@@ -93,27 +126,12 @@ const Reminders = () => {
           <Badge variant="outline" className="bg-info/10 text-info border-info/30">
             {aiSuggestedCount} AI suggested
           </Badge>
+          <Button onClick={() => setEditingReminder({ id: 0, title: "", time: "", date: "", type: "custom", enabled: true })} variant="glow" size="sm">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Reminder
+          </Button>
         </div>
       </div>
-
-      {/* Add Reminder */}
-      <Card className="glass-card">
-        <CardContent className="p-4">
-          <div className="flex gap-3">
-            <Input
-              placeholder="Add a new reminder..."
-              value={newReminder}
-              onChange={(e) => setNewReminder(e.target.value)}
-              onKeyPress={(e) => e.key === "Enter" && addReminder()}
-              className="flex-1"
-            />
-            <Button onClick={addReminder} variant="glow">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Reminder
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Reminders List */}
       <Card className="glass-card">
@@ -160,6 +178,9 @@ const Reminders = () => {
                       {reminder.date}
                     </span>
                   </div>
+                  {reminder.description && (
+                    <p className="text-xs text-muted-foreground mt-1">{reminder.description}</p>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -167,6 +188,14 @@ const Reminders = () => {
                     checked={reminder.enabled}
                     onCheckedChange={() => toggleReminder(reminder.id)}
                   />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => editReminder(reminder)}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
+                  >
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
                   <Button
                     variant="ghost"
                     size="icon"
@@ -181,6 +210,62 @@ const Reminders = () => {
           ))}
         </CardContent>
       </Card>
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={!!editingReminder} onOpenChange={() => setEditingReminder(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingReminder?.id === 0 ? "Add Reminder" : "Edit Reminder"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Input
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              placeholder="Reminder title"
+            />
+            <div className="flex gap-3">
+              <div className="relative flex-1">
+                <Input
+                  type="time"
+                  value={editTime}
+                  onChange={(e) => setEditTime(e.target.value)}
+                  className="pr-10 [&::-webkit-calendar-picker-indicator]:hidden"
+                />
+                <Clock 
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground cursor-pointer" 
+                  onClick={() => (document.querySelector('input[type="time"]') as HTMLInputElement)?.showPicker?.()}
+                />
+              </div>
+              <div className="relative flex-1">
+                <Input
+                  type="date"
+                  value={editDate}
+                  onChange={(e) => setEditDate(e.target.value)}
+                  className="pr-10 [&::-webkit-calendar-picker-indicator]:hidden"
+                />
+                <Calendar 
+                  className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground cursor-pointer" 
+                  onClick={() => (document.querySelector('input[type="date"]') as HTMLInputElement)?.showPicker?.()}
+                />
+              </div>
+            </div>
+            <Textarea
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              placeholder="Why is this reminder important?"
+              className="min-h-[80px]"
+            />
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => setEditingReminder(null)}>
+                Cancel
+              </Button>
+              <Button onClick={editingReminder?.id === 0 ? addReminder : saveEdit} disabled={!editTitle.trim()}>
+                {editingReminder?.id === 0 ? "Add Reminder" : "Save Changes"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

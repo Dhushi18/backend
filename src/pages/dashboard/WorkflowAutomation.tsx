@@ -1,10 +1,13 @@
-import { useState } from "react";
-import { Zap, Plus, Play, Pause, Settings, ArrowRight, Clock, CheckCircle2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Zap, Plus, Play, Pause, Settings, ArrowRight, Clock, CheckCircle2, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Automation {
   id: number;
@@ -15,6 +18,8 @@ interface Automation {
   enabled: boolean;
   runsToday: number;
   lastRun?: string;
+  nextRun?: Date;
+  interval?: number;
 }
 
 const automations: Automation[] = [
@@ -27,26 +32,29 @@ const automations: Automation[] = [
     enabled: true,
     runsToday: 1,
     lastRun: "8:00 AM",
+    interval: 86400000, // 24 hours
   },
   {
     id: 2,
     name: "Email Triage",
     description: "Auto-categorize incoming emails by priority",
-    trigger: "On new email received",
+    trigger: "Every 5 minutes",
     action: "Analyze and tag with priority",
     enabled: true,
     runsToday: 24,
     lastRun: "2 mins ago",
+    interval: 300000, // 5 minutes
   },
   {
     id: 3,
     name: "Meeting Follow-up",
     description: "Send follow-up reminders after meetings",
-    trigger: "30 mins after meeting ends",
+    trigger: "Every 30 minutes",
     action: "Create follow-up task",
     enabled: true,
     runsToday: 3,
     lastRun: "1 hour ago",
+    interval: 1800000, // 30 minutes
   },
   {
     id: 4,
@@ -56,31 +64,96 @@ const automations: Automation[] = [
     action: "Generate and send report",
     enabled: false,
     runsToday: 0,
+    interval: 604800000, // 7 days
   },
   {
     id: 5,
     name: "Task Deadline Alert",
-    description: "Alert before task deadlines",
-    trigger: "24 hours before deadline",
-    action: "Send notification",
+    description: "Check for upcoming deadlines",
+    trigger: "Every hour",
+    action: "Log deadline check",
     enabled: true,
     runsToday: 5,
     lastRun: "30 mins ago",
+    interval: 3600000, // 1 hour
   },
 ];
 
 const WorkflowAutomation = () => {
   const [automationList, setAutomationList] = useState(automations);
-  const { toast } = useToast();
+  const [logs, setLogs] = useState<string[]>([]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selectedAutomation, setSelectedAutomation] = useState<Automation | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+
+  const executeAutomation = (automation: Automation) => {
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString();
+    
+    setAutomationList(prev => prev.map(a =>
+      a.id === automation.id
+        ? {
+            ...a,
+            runsToday: a.runsToday + 1,
+            lastRun: timeStr,
+            nextRun: new Date(now.getTime() + (a.interval || 300000))
+          }
+        : a
+    ));
+    
+    setLogs(prev => [`${timeStr}: Executed "${automation.name}" - ${automation.action}`, ...prev.slice(0, 9)]);
+  };
 
   const toggleAutomation = (id: number) => {
     setAutomationList(automationList.map(a =>
       a.id === id ? { ...a, enabled: !a.enabled } : a
     ));
-    toast({
-      title: "Automation updated",
-      description: "Automation status has been changed.",
+  };
+
+  const createAutomation = () => {
+    setCreateOpen(true);
+  };
+
+  const saveNewAutomation = (newAutomation: Omit<Automation, 'id' | 'runsToday' | 'lastRun'>) => {
+    const automation = {
+      ...newAutomation,
+      id: Date.now(),
+      runsToday: 0,
+    };
+    setAutomationList([automation, ...automationList]);
+    setCreateOpen(false);
+  };
+
+  useEffect(() => {
+    const intervals: NodeJS.Timeout[] = [];
+    
+    automationList.forEach(automation => {
+      if (automation.enabled && automation.interval) {
+        const intervalId = setInterval(() => {
+          executeAutomation(automation);
+        }, automation.interval);
+        intervals.push(intervalId);
+      }
     });
+    
+    return () => {
+      intervals.forEach(clearInterval);
+    };
+  }, [automationList]);
+
+  const openSettings = (id: number) => {
+    const automation = automationList.find(a => a.id === id);
+    if (automation) {
+      setSelectedAutomation(automation);
+      setSettingsOpen(true);
+    }
+  };
+
+  const saveSettings = (updatedAutomation: Automation) => {
+    setAutomationList(prev => prev.map(a => 
+      a.id === updatedAutomation.id ? updatedAutomation : a
+    ));
+    setSettingsOpen(false);
   };
 
   const activeCount = automationList.filter(a => a.enabled).length;
@@ -94,7 +167,7 @@ const WorkflowAutomation = () => {
           <h2 className="text-2xl font-bold text-foreground">Workflow Automation</h2>
           <p className="text-muted-foreground">Rule-based automation for productivity routines</p>
         </div>
-        <Button variant="glow">
+        <Button variant="glow" onClick={createAutomation}>
           <Plus className="h-4 w-4 mr-2" />
           Create Automation
         </Button>
@@ -121,6 +194,27 @@ const WorkflowAutomation = () => {
           </Card>
         ))}
       </div>
+
+      {/* Activity Log */}
+      {logs.length > 0 && (
+        <Card className="glass-card">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Play className="h-5 w-5 text-primary" />
+              Recent Activity
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 max-h-32 overflow-y-auto">
+              {logs.map((log, index) => (
+                <div key={index} className="text-sm text-muted-foreground p-2 bg-secondary/20 rounded">
+                  {log}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Automations List */}
       <Card className="glass-card">
@@ -175,11 +269,20 @@ const WorkflowAutomation = () => {
                 </div>
 
                 <div className="flex items-center gap-3">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => executeAutomation(automation)}
+                    disabled={!automation.enabled}
+                  >
+                    <Play className="h-3 w-3 mr-1" />
+                    Run
+                  </Button>
                   <Switch
                     checked={automation.enabled}
                     onCheckedChange={() => toggleAutomation(automation.id)}
                   />
-                  <Button variant="ghost" size="icon">
+                  <Button variant="ghost" size="icon" onClick={() => openSettings(automation.id)}>
                     <Settings className="h-4 w-4" />
                   </Button>
                 </div>
@@ -188,6 +291,179 @@ const WorkflowAutomation = () => {
           ))}
         </CardContent>
       </Card>
+
+      {/* Settings Dialog */}
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Automation Settings</DialogTitle>
+          </DialogHeader>
+          {selectedAutomation && (
+            <AutomationSettings 
+              automation={selectedAutomation} 
+              onSave={saveSettings}
+              onCancel={() => setSettingsOpen(false)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Create Dialog */}
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Create New Automation</DialogTitle>
+          </DialogHeader>
+          <CreateAutomationForm 
+            onSave={saveNewAutomation}
+            onCancel={() => setCreateOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+interface CreateAutomationFormProps {
+  onSave: (automation: Omit<Automation, 'id' | 'runsToday' | 'lastRun'>) => void;
+  onCancel: () => void;
+}
+
+const CreateAutomationForm = ({ onSave, onCancel }: CreateAutomationFormProps) => {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [action, setAction] = useState("");
+  const [interval, setInterval] = useState(600000);
+
+  const intervalOptions = [
+    { label: "Every 5 minutes", value: 300000 },
+    { label: "Every 10 minutes", value: 600000 },
+    { label: "Every 30 minutes", value: 1800000 },
+    { label: "Every hour", value: 3600000 },
+    { label: "Every day", value: 86400000 },
+  ];
+
+  const handleSave = () => {
+    if (!name || !description || !action) return;
+    
+    const option = intervalOptions.find(opt => opt.value === interval);
+    onSave({
+      name,
+      description,
+      trigger: option?.label || "Every 10 minutes",
+      action,
+      enabled: true,
+      interval,
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label htmlFor="new-name">Name</Label>
+        <Input id="new-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter automation name" />
+      </div>
+      <div>
+        <Label htmlFor="new-description">Description</Label>
+        <Input id="new-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe what this automation does" />
+      </div>
+      <div>
+        <Label htmlFor="new-trigger">Trigger</Label>
+        <Select value={interval.toString()} onValueChange={(value) => setInterval(parseInt(value))}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {intervalOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value.toString()}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor="new-action">Action</Label>
+        <Input id="new-action" value={action} onChange={(e) => setAction(e.target.value)} placeholder="What action should be performed" />
+      </div>
+      <div className="flex gap-2 pt-4">
+        <Button onClick={handleSave} className="flex-1" disabled={!name || !description || !action}>Create</Button>
+        <Button variant="outline" onClick={onCancel} className="flex-1">Cancel</Button>
+      </div>
+    </div>
+  );
+};
+
+interface AutomationSettingsProps {
+  automation: Automation;
+  onSave: (automation: Automation) => void;
+  onCancel: () => void;
+}
+
+const AutomationSettings = ({ automation, onSave, onCancel }: AutomationSettingsProps) => {
+  const [name, setName] = useState(automation.name);
+  const [description, setDescription] = useState(automation.description);
+  const [trigger, setTrigger] = useState(automation.trigger);
+  const [action, setAction] = useState(automation.action);
+  const [interval, setInterval] = useState(automation.interval || 300000);
+
+  const intervalOptions = [
+    { label: "Every 5 minutes", value: 300000 },
+    { label: "Every 10 minutes", value: 600000 },
+    { label: "Every 30 minutes", value: 1800000 },
+    { label: "Every hour", value: 3600000 },
+    { label: "Every day", value: 86400000 },
+  ];
+
+  const handleSave = () => {
+    onSave({
+      ...automation,
+      name,
+      description,
+      trigger,
+      action,
+      interval,
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label htmlFor="name">Name</Label>
+        <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div>
+        <Label htmlFor="description">Description</Label>
+        <Input id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
+      </div>
+      <div>
+        <Label htmlFor="trigger">Trigger</Label>
+        <Select value={interval.toString()} onValueChange={(value) => {
+          const selectedInterval = parseInt(value);
+          setInterval(selectedInterval);
+          const option = intervalOptions.find(opt => opt.value === selectedInterval);
+          if (option) setTrigger(option.label);
+        }}>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {intervalOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value.toString()}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label htmlFor="action">Action</Label>
+        <Input id="action" value={action} onChange={(e) => setAction(e.target.value)} />
+      </div>
+      <div className="flex gap-2 pt-4">
+        <Button onClick={handleSave} className="flex-1">Save</Button>
+        <Button variant="outline" onClick={onCancel} className="flex-1">Cancel</Button>
+      </div>
     </div>
   );
 };

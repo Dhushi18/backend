@@ -22,22 +22,51 @@ const AIAssistant = () => {
   const scrollToBottom = () => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   useEffect(() => { scrollToBottom(); }, [messages]);
 
-  const sendMessage = () => {
+  const sendMessage = async () => {
     if (!input.trim()) return;
     const userMsg: Message = { id: Date.now(), role: "user", content: input };
     setMessages(prev => [...prev, userMsg]);
     setInput("");
     setIsTyping(true);
 
+    // Simulate AI processing
     setTimeout(() => {
       setIsTyping(false);
-      const responses = [
-        "I've added that task to your list with a medium priority. Would you like me to set a reminder?",
-        "Great idea! I've scheduled that for tomorrow at 10 AM. I'll send you a reminder 30 minutes before.",
-        "I've analyzed your schedule and found the optimal time slot. Shall I book it?",
-      ];
-      setMessages(prev => [...prev, { id: Date.now(), role: "assistant", content: responses[Math.floor(Math.random() * responses.length)] }]);
+      const aiResponse = generateAIResponse(userMsg.content);
+      setMessages(prev => [...prev, { id: Date.now(), role: "assistant", content: aiResponse }]);
     }, 1500);
+  };
+
+  const generateAIResponse = (userInput: string): string => {
+    const input = userInput.toLowerCase();
+    
+    if (input.includes('task') || input.includes('todo')) {
+      return "I've created a new task for you. Would you like me to set a priority level or due date?";
+    }
+    if (input.includes('meeting') || input.includes('schedule')) {
+      return "I can help schedule that meeting. What time works best for you? I'll check your calendar for conflicts.";
+    }
+    if (input.includes('email') || input.includes('message')) {
+      return "I can help draft that email. Should I use a formal or casual tone? I'll also check for any important contacts.";
+    }
+    if (input.includes('report') || input.includes('summary')) {
+      return "I'll generate a comprehensive report based on your recent activities. This will include productivity metrics and key insights.";
+    }
+    if (input.includes('reminder') || input.includes('alert')) {
+      return "Reminder set! I'll notify you at the specified time. You can also set recurring reminders if needed.";
+    }
+    if (input.includes('help') || input.includes('what can you do')) {
+      return "I can help you with: \n• Creating and managing tasks\n• Scheduling meetings\n• Drafting emails\n• Generating reports\n• Setting reminders\n• Analyzing your productivity\n\nWhat would you like to start with?";
+    }
+    
+    const responses = [
+      "I understand. Let me process that request and provide you with the best solution.",
+      "That's a great point. I'll analyze your workflow and suggest the most efficient approach.",
+      "I can definitely help with that. Based on your patterns, here's what I recommend.",
+      "Excellent idea! I'll integrate this with your existing productivity tools for maximum efficiency.",
+      "I've processed your request. This aligns well with your current goals and priorities."
+    ];
+    return responses[Math.floor(Math.random() * responses.length)];
   };
 
   return (
@@ -73,7 +102,7 @@ const AIAssistant = () => {
         <div className="p-4 border-t border-border">
           <div className="flex gap-3">
             <Input placeholder="Type your message..." value={input} onChange={(e) => setInput(e.target.value)} onKeyPress={(e) => e.key === "Enter" && sendMessage()} className="flex-1" />
-            <Button onClick={sendMessage} variant="glow"><Send className="h-4 w-4" /></Button>
+            <Button onClick={sendMessage} variant="glow" disabled={!input.trim()}><Send className="h-4 w-4" /></Button>
           </div>
         </div>
       </Card>

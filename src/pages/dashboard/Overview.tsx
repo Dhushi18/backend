@@ -1,6 +1,7 @@
 import { CheckCircle2, Clock, TrendingUp, Zap, ArrowUpRight, Calendar, Mail, Bell } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { useState } from "react";
 
 const stats = [
   {
@@ -34,9 +35,9 @@ const stats = [
 ];
 
 const upcomingTasks = [
-  { id: 1, title: "Review Q4 marketing strategy", priority: "high", dueTime: "2:00 PM" },
-  { id: 2, title: "Team sync meeting", priority: "medium", dueTime: "3:30 PM" },
-  { id: 3, title: "Update project documentation", priority: "low", dueTime: "5:00 PM" },
+  { id: 1, title: "Review Q4 marketing strategy", priority: "high", dueTime: "2:00 PM", completed: false },
+  { id: 2, title: "Team sync meeting", priority: "medium", dueTime: "3:30 PM", completed: false },
+  { id: 3, title: "Update project documentation", priority: "low", dueTime: "5:00 PM", completed: false },
 ];
 
 const aiSuggestions = [
@@ -46,11 +47,44 @@ const aiSuggestions = [
 ];
 
 const Overview = () => {
+  const [tasks, setTasks] = useState(upcomingTasks);
+  const [suggestions, setSuggestions] = useState(aiSuggestions);
+
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 18) return "Good afternoon";
+    return "Good evening";
+  };
+
+  const getUserName = () => {
+    return "User";
+  };
+
+  const handleTaskToggle = (taskId: number) => {
+    setTasks(prev => prev.map(task => 
+      task.id === taskId ? { ...task, completed: !task.completed } : task
+    ));
+  };
+
+  const handleSuggestionClick = (suggestion: any) => {
+    if (suggestion.type === "calendar") {
+      window.location.href = '/dashboard/calendar';
+    } else if (suggestion.type === "email") {
+      window.location.href = '/dashboard/email';
+    } else if (suggestion.type === "reminder") {
+      window.location.href = '/dashboard/reminders';
+    }
+  };
+
+  const handleViewAllTasks = () => {
+    window.location.href = '/dashboard/tasks';
+  };
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Welcome Section */}
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-foreground mb-2">Good afternoon, John! 👋</h2>
+        <h2 className="text-2xl font-bold text-foreground mb-2">{getGreeting()}, {getUserName()}! 👋</h2>
         <p className="text-muted-foreground">Here's your productivity overview for today.</p>
       </div>
 
@@ -92,13 +126,17 @@ const Overview = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {upcomingTasks.map((task) => (
+            {tasks.map((task) => (
               <div 
                 key={task.id}
-                className="flex items-center gap-4 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors"
+                className={`flex items-center gap-4 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors cursor-pointer ${
+                  task.completed ? 'opacity-60' : ''
+                }`}
+                onClick={() => handleTaskToggle(task.id)}
               >
                 <div 
                   className={`w-2 h-2 rounded-full ${
+                    task.completed ? 'bg-success' :
                     task.priority === "high" 
                       ? "bg-destructive" 
                       : task.priority === "medium" 
@@ -107,12 +145,17 @@ const Overview = () => {
                   }`} 
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{task.title}</p>
+                  <p className={`text-sm font-medium truncate ${
+                    task.completed ? 'line-through text-muted-foreground' : 'text-foreground'
+                  }`}>{task.title}</p>
                   <p className="text-xs text-muted-foreground">Due at {task.dueTime}</p>
                 </div>
               </div>
             ))}
-            <button className="w-full text-sm text-primary hover:text-primary/80 transition-colors py-2">
+            <button 
+              className="w-full text-sm text-primary hover:text-primary/80 transition-colors py-2"
+              onClick={handleViewAllTasks}
+            >
               View all tasks →
             </button>
           </CardContent>
@@ -127,10 +170,11 @@ const Overview = () => {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {aiSuggestions.map((suggestion) => (
+            {suggestions.map((suggestion) => (
               <div 
                 key={suggestion.id}
                 className="flex items-start gap-4 p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors cursor-pointer"
+                onClick={() => handleSuggestionClick(suggestion)}
               >
                 <div className="p-2 rounded-lg bg-primary/10">
                   {suggestion.type === "calendar" && <Calendar className="h-4 w-4 text-primary" />}

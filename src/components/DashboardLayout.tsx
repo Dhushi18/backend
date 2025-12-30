@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { 
   LayoutDashboard, 
@@ -36,6 +36,10 @@ const DashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
 
   const isActive = (path: string) => {
     if (path === "/dashboard") {
@@ -84,7 +88,7 @@ const DashboardLayout = () => {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        <nav className="flex-1 p-3 space-y-2 overflow-y-auto">
           {sidebarItems.map((item) => (
             <Link
               key={item.path}
@@ -93,7 +97,8 @@ const DashboardLayout = () => {
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                 "text-muted-foreground hover:text-foreground hover:bg-sidebar-accent",
-                isActive(item.path) && "bg-primary/10 text-primary border-l-2 border-primary"
+                isActive(item.path) && "bg-primary/10 text-primary border-l-2 border-primary",
+                !sidebarOpen && "justify-center px-0"
               )}
             >
               <item.icon className={cn("h-5 w-5 flex-shrink-0", isActive(item.path) && "text-primary")} />
@@ -111,12 +116,12 @@ const DashboardLayout = () => {
         )}>
           <Avatar className="h-10 w-10 border-2 border-primary/20">
             <AvatarImage src="" />
-            <AvatarFallback className="bg-primary/20 text-primary font-semibold">JD</AvatarFallback>
+            <AvatarFallback className="bg-primary/20 text-primary font-semibold">CU</AvatarFallback>
           </Avatar>
           {sidebarOpen && (
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">John Doe</p>
-              <p className="text-xs text-muted-foreground truncate">john@example.com</p>
+              <p className="text-sm font-medium text-foreground truncate">Current User</p>
+              <p className="text-xs text-muted-foreground truncate">user@example.com</p>
             </div>
           )}
           <Link to="/signin">
