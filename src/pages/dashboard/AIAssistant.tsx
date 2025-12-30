@@ -39,7 +39,7 @@ const AIAssistant = () => {
 
   const generateAIResponse = (userInput: string): string => {
     const input = userInput.toLowerCase();
-    
+
     if (input.includes('task') || input.includes('todo')) {
       return "I've created a new task for you. Would you like me to set a priority level or due date?";
     }
@@ -58,7 +58,7 @@ const AIAssistant = () => {
     if (input.includes('help') || input.includes('what can you do')) {
       return "I can help you with: \n• Creating and managing tasks\n• Scheduling meetings\n• Drafting emails\n• Generating reports\n• Setting reminders\n• Analyzing your productivity\n\nWhat would you like to start with?";
     }
-    
+
     const responses = [
       "I understand. Let me process that request and provide you with the best solution.",
       "That's a great point. I'll analyze your workflow and suggest the most efficient approach.",
@@ -71,38 +71,80 @@ const AIAssistant = () => {
 
   return (
     <div className="h-[calc(100vh-10rem)] flex flex-col animate-fade-in">
-      <div className="mb-4">
+      {/* Header */}
+      <div>
         <h2 className="text-2xl font-bold text-foreground">AI Assistant</h2>
-        <p className="text-muted-foreground">Chat-based AI assistant for task creation and more</p>
+        <p className="text-muted-foreground text-sm sm:text-base">
+          Chat-based AI assistant for task creation and more
+        </p>
       </div>
 
+      {/* Chat Card */}
       <Card className="glass-card flex-1 flex flex-col overflow-hidden">
-        <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* Messages */}
+        <CardContent className="flex-1 overflow-y-auto p-2 sm:p-4 space-y-4">
           {messages.map((msg) => (
-            <div key={msg.id} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : ""}`}>
+            <div
+              key={msg.id}
+              className={`flex gap-2 sm:gap-3 ${msg.role === "user" ? "justify-end" : ""}`}
+            >
               {msg.role === "assistant" && (
-                <div className="p-2 rounded-lg bg-primary/20 h-fit"><Bot className="h-4 w-4 text-primary" /></div>
+                <div className="p-2 rounded-lg bg-primary/20 h-fit flex items-center justify-center">
+                  <Bot className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                </div>
               )}
-              <div className={`max-w-[80%] p-3 rounded-xl ${msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary/50"}`}>
-                <p className="text-sm">{msg.content}</p>
+
+              <div
+                className={`p-2 sm:p-3 rounded-xl break-words max-w-full sm:max-w-[80%] ${msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-foreground"
+                  }`}
+              >
+                <p className="text-sm sm:text-base">{msg.content}</p>
               </div>
+
               {msg.role === "user" && (
-                <div className="p-2 rounded-lg bg-secondary h-fit"><User className="h-4 w-4" /></div>
+                <div className="p-2 rounded-lg bg-secondary h-fit flex items-center justify-center">
+                  <User className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
               )}
             </div>
           ))}
+
           {isTyping && (
-            <div className="flex gap-3">
-              <div className="p-2 rounded-lg bg-primary/20"><Bot className="h-4 w-4 text-primary" /></div>
-              <div className="bg-secondary/50 p-3 rounded-xl"><div className="flex gap-1"><span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" /><span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" style={{animationDelay:"0.1s"}} /><span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" style={{animationDelay:"0.2s"}} /></div></div>
+            <div className="flex gap-2 sm:gap-3">
+              <div className="p-2 rounded-lg bg-primary/20 flex items-center justify-center">
+                <Bot className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+              </div>
+              <div className="bg-secondary/50 p-2 sm:p-3 rounded-xl">
+                <div className="flex gap-1">
+                  <span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" />
+                  <span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" style={{ animationDelay: "0.1s" }} />
+                  <span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" style={{ animationDelay: "0.2s" }} />
+                </div>
+              </div>
             </div>
           )}
+
           <div ref={messagesEndRef} />
         </CardContent>
-        <div className="p-4 border-t border-border">
-          <div className="flex gap-3">
-            <Input placeholder="Type your message..." value={input} onChange={(e) => setInput(e.target.value)} onKeyPress={(e) => e.key === "Enter" && sendMessage()} className="flex-1" />
-            <Button onClick={sendMessage} variant="glow" disabled={!input.trim()}><Send className="h-4 w-4" /></Button>
+
+        {/* Input */}
+        <div className="p-2 sm:p-4 border-t border-border">
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Input
+              placeholder="Type your message..."
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={(e) => e.key === "Enter" && sendMessage()}
+              className="flex-1 w-full"
+            />
+            <Button
+              onClick={sendMessage}
+              variant="glow"
+              disabled={!input.trim()}
+              className="w-full sm:w-auto"
+            >
+              <Send className="h-4 w-4 sm:h-5 sm:w-5" />
+            </Button>
           </div>
         </div>
       </Card>

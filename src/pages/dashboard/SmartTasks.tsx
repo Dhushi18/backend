@@ -49,7 +49,7 @@ const SmartTasks = () => {
   const [editTitle, setEditTitle] = useState("");
 
   const toggleTask = (id: number) => {
-    setTasks(tasks.map(task => 
+    setTasks(tasks.map(task =>
       task.id === id ? { ...task, completed: !task.completed } : task
     ));
   };
@@ -61,7 +61,7 @@ const SmartTasks = () => {
 
   const saveEdit = () => {
     if (!editTitle.trim() || !editingTask) return;
-    setTasks(tasks.map(task => 
+    setTasks(tasks.map(task =>
       task.id === editingTask.id ? { ...task, title: editTitle } : task
     ));
     setEditingTask(null);
@@ -70,7 +70,7 @@ const SmartTasks = () => {
 
   const addTask = () => {
     if (!newTaskTitle.trim()) return;
-    
+
     const newTask: Task = {
       id: Date.now(),
       title: newTaskTitle,
@@ -78,7 +78,7 @@ const SmartTasks = () => {
       priority: "medium",
       dueDate: "Today",
     };
-    
+
     setTasks([newTask, ...tasks]);
     setNewTaskTitle("");
   };
@@ -92,29 +92,43 @@ const SmartTasks = () => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+
+      {/* HEADER */}
+      <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-start sm:items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">Smart Tasks</h2>
-          <p className="text-muted-foreground">AI-powered task management with smart deadlines</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground">
+            Smart Tasks
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            AI-powered task management with smart deadlines
+          </p>
         </div>
-        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
+
+        <Badge
+          variant="outline"
+          className="bg-primary/10 text-primary border-primary/30 self-start sm:self-auto"
+        >
           {activeTasks.length} active tasks
         </Badge>
       </div>
 
-      {/* Add Task */}
+      {/* ADD TASK */}
       <Card className="glass-card">
-        <CardContent className="p-4">
-          <div className="flex gap-3">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Input
               placeholder="Add a new task..."
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
               onKeyPress={(e) => e.key === "Enter" && addTask()}
-              className="flex-1"
+              className="w-full"
             />
-            <Button onClick={addTask} variant="glow">
+
+            <Button
+              onClick={addTask}
+              variant="glow"
+              className="w-full sm:w-auto"
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add Task
             </Button>
@@ -122,33 +136,43 @@ const SmartTasks = () => {
         </CardContent>
       </Card>
 
-      {/* Active Tasks */}
+      {/* ACTIVE TASKS */}
       <Card className="glass-card">
         <CardHeader className="pb-4">
           <CardTitle className="text-lg">Active Tasks</CardTitle>
         </CardHeader>
+
         <CardContent className="space-y-3">
           {activeTasks.map((task) => (
             <div
               key={task.id}
-              className="flex items-center gap-4 p-4 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-all duration-200 group"
+              className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-all duration-200 group"
             >
-              <button 
+              {/* TOGGLE */}
+              <button
                 onClick={() => toggleTask(task.id)}
                 className="text-muted-foreground hover:text-primary transition-colors"
               >
                 <Circle className="h-5 w-5" />
               </button>
-              
+
+              {/* CONTENT */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-sm font-medium text-foreground truncate">{task.title}</span>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="text-sm font-medium text-foreground truncate max-w-[70vw] sm:max-w-none">
+                    {task.title}
+                  </span>
+
                   {task.aiRecommended && (
-                    <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 text-xs">
+                    <Badge
+                      variant="outline"
+                      className="bg-primary/10 text-primary border-primary/30 text-xs"
+                    >
                       AI Recommended
                     </Badge>
                   )}
                 </div>
+
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
@@ -157,63 +181,81 @@ const SmartTasks = () => {
                 </div>
               </div>
 
-              <Badge variant="outline" className={priorityColors[task.priority]}>
-                <Flag className="h-3 w-3 mr-1" />
-                {task.priority}
-              </Badge>
+              {/* PRIORITY + MENU */}
+              <div className="flex items-center justify-between sm:justify-end gap-2">
+                <Badge
+                  variant="outline"
+                  className={priorityColors[task.priority]}
+                >
+                  <Flag className="h-3 w-3 mr-1" />
+                  {task.priority}
+                </Badge>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="opacity-0 group-hover:opacity-100 transition-opacity">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => editTask(task)}>
-                    <Edit2 className="h-4 w-4 mr-2" />
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => deleteTask(task.id)} className="text-destructive">
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => editTask(task)}>
+                      <Edit2 className="h-4 w-4 mr-2" />
+                      Edit
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      onClick={() => deleteTask(task.id)}
+                      className="text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
           ))}
         </CardContent>
       </Card>
 
-      {/* Completed Tasks */}
+      {/* COMPLETED TASKS */}
       {completedTasks.length > 0 && (
         <Card className="glass-card">
           <CardHeader className="pb-4">
-            <CardTitle className="text-lg text-muted-foreground">Completed Tasks</CardTitle>
+            <CardTitle className="text-lg text-muted-foreground">
+              Completed Tasks
+            </CardTitle>
           </CardHeader>
+
           <CardContent className="space-y-3">
             {completedTasks.map((task) => (
               <div
                 key={task.id}
-                className="flex items-center gap-4 p-4 rounded-lg bg-secondary/20 opacity-60 hover:opacity-80 transition-all duration-200 group"
+                className="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-lg bg-secondary/20 opacity-60 hover:opacity-80 transition-all duration-200 group"
               >
-                <button 
+                <button
                   onClick={() => toggleTask(task.id)}
                   className="text-success"
                 >
                   <CheckCircle2 className="h-5 w-5" />
                 </button>
-                
+
                 <div className="flex-1 min-w-0">
-                  <span className="text-sm font-medium text-muted-foreground line-through truncate">
+                  <span className="text-sm font-medium text-muted-foreground line-through truncate max-w-[70vw] sm:max-w-none">
                     {task.title}
                   </span>
                 </div>
 
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => deleteTask(task.id)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
+                  className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 text-muted-foreground hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -223,12 +265,13 @@ const SmartTasks = () => {
         </Card>
       )}
 
-      {/* Edit Dialog */}
+      {/* EDIT DIALOG */}
       <Dialog open={!!editingTask} onOpenChange={() => setEditingTask(null)}>
-        <DialogContent>
+        <DialogContent className="w-[95%] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Edit Task</DialogTitle>
           </DialogHeader>
+
           <div className="space-y-4">
             <Input
               value={editTitle}
@@ -236,11 +279,20 @@ const SmartTasks = () => {
               onKeyPress={(e) => e.key === "Enter" && saveEdit()}
               placeholder="Task title"
             />
-            <div className="flex gap-2 justify-end">
-              <Button variant="outline" onClick={() => setEditingTask(null)}>
+
+            <div className="flex flex-col sm:flex-row gap-2 justify-end">
+              <Button
+                variant="outline"
+                onClick={() => setEditingTask(null)}
+                className="w-full sm:w-auto"
+              >
                 Cancel
               </Button>
-              <Button onClick={saveEdit}>
+
+              <Button
+                onClick={saveEdit}
+                className="w-full sm:w-auto"
+              >
                 Save
               </Button>
             </div>

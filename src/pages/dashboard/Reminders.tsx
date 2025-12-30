@@ -71,7 +71,7 @@ const Reminders = () => {
 
   const saveEdit = () => {
     if (!editTitle.trim() || !editingReminder) return;
-    setReminders(reminders.map(r => 
+    setReminders(reminders.map(r =>
       r.id === editingReminder.id ? {
         ...r,
         title: editTitle,
@@ -89,7 +89,7 @@ const Reminders = () => {
 
   const addReminder = () => {
     if (!editTitle.trim()) return;
-    
+
     const reminder: Reminder = {
       id: Date.now(),
       title: editTitle,
@@ -99,7 +99,7 @@ const Reminders = () => {
       enabled: true,
       description: editDescription,
     };
-    
+
     setReminders([reminder, ...reminders]);
     setEditingReminder(null);
     setEditTitle("");
@@ -114,19 +114,36 @@ const Reminders = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-foreground">Reminders</h2>
-          <p className="text-muted-foreground">Smart reminders and follow-up notifications</p>
+          <p className="text-muted-foreground text-sm sm:text-base">
+            Smart reminders and follow-up notifications
+          </p>
         </div>
-        <div className="flex gap-2">
+
+        <div className="flex flex-wrap gap-2">
           <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
             {activeReminders.length} active
           </Badge>
           <Badge variant="outline" className="bg-info/10 text-info border-info/30">
             {aiSuggestedCount} AI suggested
           </Badge>
-          <Button onClick={() => setEditingReminder({ id: 0, title: "", time: "", date: "", type: "custom", enabled: true })} variant="glow" size="sm">
+          <Button
+            onClick={() =>
+              setEditingReminder({
+                id: 0,
+                title: "",
+                time: "",
+                date: "",
+                type: "custom",
+                enabled: true,
+              })
+            }
+            variant="glow"
+            size="sm"
+            className="w-full sm:w-auto"
+          >
             <Plus className="h-4 w-4 mr-2" />
             Add Reminder
           </Button>
@@ -141,34 +158,44 @@ const Reminders = () => {
             All Reminders
           </CardTitle>
         </CardHeader>
+
         <CardContent className="space-y-3">
           {reminders.map((reminder) => (
             <div
               key={reminder.id}
               className={`
-                p-4 rounded-lg transition-all duration-200 group
-                ${reminder.enabled 
-                  ? "bg-secondary/30 hover:bg-secondary/50" 
-                  : "bg-secondary/10 opacity-50"
-                }
-              `}
+            p-4 rounded-lg transition-all duration-200 group
+            ${reminder.enabled
+                  ? "bg-secondary/30 hover:bg-secondary/50"
+                  : "bg-secondary/10 opacity-50"}
+          `}
             >
-              <div className="flex items-center gap-4">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                {/* Content */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className={`font-medium ${reminder.enabled ? "text-foreground" : "text-muted-foreground"}`}>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span
+                      className={`font-medium ${reminder.enabled ? "text-foreground" : "text-muted-foreground"
+                        }`}
+                    >
                       {reminder.title}
                     </span>
+
                     <Badge variant="outline" className={typeStyles[reminder.type]}>
                       {reminder.type}
                     </Badge>
+
                     {reminder.aiSuggested && (
-                      <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 text-xs">
+                      <Badge
+                        variant="outline"
+                        className="bg-primary/10 text-primary border-primary/30 text-xs"
+                      >
                         AI Suggested
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {reminder.time}
@@ -178,32 +205,40 @@ const Reminders = () => {
                       {reminder.date}
                     </span>
                   </div>
+
                   {reminder.description && (
-                    <p className="text-xs text-muted-foreground mt-1">{reminder.description}</p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {reminder.description}
+                    </p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-3">
+                {/* Actions */}
+                <div className="flex items-center gap-3 justify-between sm:justify-end">
                   <Switch
                     checked={reminder.enabled}
                     onCheckedChange={() => toggleReminder(reminder.id)}
                   />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => editReminder(reminder)}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-primary"
-                  >
-                    <Edit2 className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => deleteReminder(reminder.id)}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => editReminder(reminder)}
+                      className="text-muted-foreground hover:text-primary"
+                    >
+                      <Edit2 className="h-4 w-4" />
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => deleteReminder(reminder.id)}
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -213,17 +248,22 @@ const Reminders = () => {
 
       {/* Add/Edit Dialog */}
       <Dialog open={!!editingReminder} onOpenChange={() => setEditingReminder(null)}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingReminder?.id === 0 ? "Add Reminder" : "Edit Reminder"}</DialogTitle>
+            <DialogTitle>
+              {editingReminder?.id === 0 ? "Add Reminder" : "Edit Reminder"}
+            </DialogTitle>
           </DialogHeader>
+
           <div className="space-y-4">
             <Input
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
               placeholder="Reminder title"
             />
-            <div className="flex gap-3">
+
+            <div className="flex flex-col sm:flex-row gap-3">
+              {/* Time */}
               <div className="relative flex-1">
                 <Input
                   type="time"
@@ -231,11 +271,17 @@ const Reminders = () => {
                   onChange={(e) => setEditTime(e.target.value)}
                   className="pr-10 [&::-webkit-calendar-picker-indicator]:hidden"
                 />
-                <Clock 
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground cursor-pointer" 
-                  onClick={() => (document.querySelector('input[type="time"]') as HTMLInputElement)?.showPicker?.()}
+                <Clock
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 cursor-pointer"
+                  onClick={() =>
+                    (document.querySelector(
+                      'input[type="time"]'
+                    ) as HTMLInputElement)?.showPicker?.()
+                  }
                 />
               </div>
+
+              {/* Date */}
               <div className="relative flex-1">
                 <Input
                   type="date"
@@ -243,23 +289,32 @@ const Reminders = () => {
                   onChange={(e) => setEditDate(e.target.value)}
                   className="pr-10 [&::-webkit-calendar-picker-indicator]:hidden"
                 />
-                <Calendar 
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-foreground cursor-pointer" 
-                  onClick={() => (document.querySelector('input[type="date"]') as HTMLInputElement)?.showPicker?.()}
+                <Calendar
+                  className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 cursor-pointer"
+                  onClick={() =>
+                    (document.querySelector(
+                      'input[type="date"]'
+                    ) as HTMLInputElement)?.showPicker?.()
+                  }
                 />
               </div>
             </div>
+
             <Textarea
               value={editDescription}
               onChange={(e) => setEditDescription(e.target.value)}
               placeholder="Why is this reminder important?"
               className="min-h-[80px]"
             />
-            <div className="flex gap-2 justify-end">
+
+            <div className="flex flex-col-reverse sm:flex-row gap-2 justify-end">
               <Button variant="outline" onClick={() => setEditingReminder(null)}>
                 Cancel
               </Button>
-              <Button onClick={editingReminder?.id === 0 ? addReminder : saveEdit} disabled={!editTitle.trim()}>
+              <Button
+                onClick={editingReminder?.id === 0 ? addReminder : saveEdit}
+                disabled={!editTitle.trim()}
+              >
                 {editingReminder?.id === 0 ? "Add Reminder" : "Save Changes"}
               </Button>
             </div>

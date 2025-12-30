@@ -89,18 +89,18 @@ const WorkflowAutomation = () => {
   const executeAutomation = (automation: Automation) => {
     const now = new Date();
     const timeStr = now.toLocaleTimeString();
-    
+
     setAutomationList(prev => prev.map(a =>
       a.id === automation.id
         ? {
-            ...a,
-            runsToday: a.runsToday + 1,
-            lastRun: timeStr,
-            nextRun: new Date(now.getTime() + (a.interval || 300000))
-          }
+          ...a,
+          runsToday: a.runsToday + 1,
+          lastRun: timeStr,
+          nextRun: new Date(now.getTime() + (a.interval || 300000))
+        }
         : a
     ));
-    
+
     setLogs(prev => [`${timeStr}: Executed "${automation.name}" - ${automation.action}`, ...prev.slice(0, 9)]);
   };
 
@@ -126,7 +126,7 @@ const WorkflowAutomation = () => {
 
   useEffect(() => {
     const intervals: NodeJS.Timeout[] = [];
-    
+
     automationList.forEach(automation => {
       if (automation.enabled && automation.interval) {
         const intervalId = setInterval(() => {
@@ -135,7 +135,7 @@ const WorkflowAutomation = () => {
         intervals.push(intervalId);
       }
     });
-    
+
     return () => {
       intervals.forEach(clearInterval);
     };
@@ -150,7 +150,7 @@ const WorkflowAutomation = () => {
   };
 
   const saveSettings = (updatedAutomation: Automation) => {
-    setAutomationList(prev => prev.map(a => 
+    setAutomationList(prev => prev.map(a =>
       a.id === updatedAutomation.id ? updatedAutomation : a
     ));
     setSettingsOpen(false);
@@ -162,19 +162,21 @@ const WorkflowAutomation = () => {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold text-foreground">Workflow Automation</h2>
-          <p className="text-muted-foreground">Rule-based automation for productivity routines</p>
+          <p className="text-muted-foreground text-sm sm:text-base">
+            Rule-based automation for productivity routines
+          </p>
         </div>
-        <Button variant="glow" onClick={createAutomation}>
+        <Button variant="glow" onClick={createAutomation} className="w-full sm:w-auto">
           <Plus className="h-4 w-4 mr-2" />
           Create Automation
         </Button>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         {[
           { label: "Active Automations", value: activeCount, icon: Zap },
           { label: "Runs Today", value: totalRuns, icon: Play },
@@ -187,8 +189,8 @@ const WorkflowAutomation = () => {
                 <stat.icon className="h-4 w-4 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-foreground">{stat.value}</p>
-                <p className="text-xs text-muted-foreground">{stat.label}</p>
+                <p className="text-xl sm:text-2xl font-bold text-foreground">{stat.value}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">{stat.label}</p>
               </div>
             </CardContent>
           </Card>
@@ -205,9 +207,9 @@ const WorkflowAutomation = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2 max-h-32 overflow-y-auto">
+            <div className="space-y-2 max-h-40 sm:max-h-32 overflow-y-auto">
               {logs.map((log, index) => (
-                <div key={index} className="text-sm text-muted-foreground p-2 bg-secondary/20 rounded">
+                <div key={index} className="text-sm text-muted-foreground p-2 bg-secondary/20 rounded break-words">
                   {log}
                 </div>
               ))}
@@ -224,68 +226,74 @@ const WorkflowAutomation = () => {
             Your Automations
           </CardTitle>
         </CardHeader>
+
         <CardContent className="space-y-4">
           {automationList.map((automation) => (
             <div
               key={automation.id}
               className={`
-                p-5 rounded-xl transition-all duration-200 border
-                ${automation.enabled 
-                  ? "bg-secondary/30 border-border hover:border-primary/30" 
-                  : "bg-secondary/10 border-border/50 opacity-60"
-                }
-              `}
+            p-4 sm:p-5 rounded-xl transition-all duration-200 border
+            flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4
+            ${automation.enabled
+                  ? "bg-secondary/30 border-border hover:border-primary/30"
+                  : "bg-secondary/10 border-border/50 opacity-60"}
+          `}
             >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className={`p-2 rounded-lg ${automation.enabled ? "bg-primary/20" : "bg-muted"}`}>
-                      <Zap className={`h-4 w-4 ${automation.enabled ? "text-primary" : "text-muted-foreground"}`} />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground">{automation.name}</h3>
-                      <p className="text-sm text-muted-foreground">{automation.description}</p>
-                    </div>
+              {/* Left Content */}
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-2">
+                  <div className={`p-2 rounded-lg ${automation.enabled ? "bg-primary/20" : "bg-muted"}`}>
+                    <Zap className={`h-4 w-4 ${automation.enabled ? "text-primary" : "text-muted-foreground"}`} />
                   </div>
-
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground mt-3 flex-wrap">
-                    <Badge variant="outline" className="bg-secondary/50">
-                      {automation.trigger}
-                    </Badge>
-                    <ArrowRight className="h-3 w-3" />
-                    <Badge variant="outline" className="bg-secondary/50">
-                      {automation.action}
-                    </Badge>
+                  <div>
+                    <h3 className="font-semibold text-foreground">{automation.name}</h3>
+                    <p className="text-sm text-muted-foreground">{automation.description}</p>
                   </div>
-
-                  {automation.enabled && (
-                    <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
-                      <span>{automation.runsToday} runs today</span>
-                      {automation.lastRun && (
-                        <span>Last run: {automation.lastRun}</span>
-                      )}
-                    </div>
-                  )}
                 </div>
 
-                <div className="flex items-center gap-3">
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => executeAutomation(automation)}
-                    disabled={!automation.enabled}
-                  >
-                    <Play className="h-3 w-3 mr-1" />
-                    Run
-                  </Button>
-                  <Switch
-                    checked={automation.enabled}
-                    onCheckedChange={() => toggleAutomation(automation.id)}
-                  />
-                  <Button variant="ghost" size="icon" onClick={() => openSettings(automation.id)}>
-                    <Settings className="h-4 w-4" />
-                  </Button>
+                <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground mt-3">
+                  <Badge variant="outline" className="bg-secondary/50">
+                    {automation.trigger}
+                  </Badge>
+                  <ArrowRight className="h-3 w-3" />
+                  <Badge variant="outline" className="bg-secondary/50">
+                    {automation.action}
+                  </Badge>
                 </div>
+
+                {automation.enabled && (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-3 text-xs text-muted-foreground">
+                    <span>{automation.runsToday} runs today</span>
+                    {automation.lastRun && <span>Last run: {automation.lastRun}</span>}
+                  </div>
+                )}
+              </div>
+
+              {/* Right Actions */}
+              <div className="flex flex-row sm:flex-col sm:items-end gap-2 sm:gap-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => executeAutomation(automation)}
+                  disabled={!automation.enabled}
+                  className="w-full sm:w-auto"
+                >
+                  <Play className="h-3 w-3 mr-1" />
+                  Run
+                </Button>
+
+                <Switch
+                  checked={automation.enabled}
+                  onCheckedChange={() => toggleAutomation(automation.id)}
+                />
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => openSettings(automation.id)}
+                >
+                  <Settings className="h-4 w-4" />
+                </Button>
               </div>
             </div>
           ))}
@@ -294,13 +302,13 @@ const WorkflowAutomation = () => {
 
       {/* Settings Dialog */}
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md w-full">
           <DialogHeader>
             <DialogTitle>Automation Settings</DialogTitle>
           </DialogHeader>
           {selectedAutomation && (
-            <AutomationSettings 
-              automation={selectedAutomation} 
+            <AutomationSettings
+              automation={selectedAutomation}
               onSave={saveSettings}
               onCancel={() => setSettingsOpen(false)}
             />
@@ -310,17 +318,15 @@ const WorkflowAutomation = () => {
 
       {/* Create Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md w-full">
           <DialogHeader>
             <DialogTitle>Create New Automation</DialogTitle>
           </DialogHeader>
-          <CreateAutomationForm 
-            onSave={saveNewAutomation}
-            onCancel={() => setCreateOpen(false)}
-          />
+          <CreateAutomationForm onSave={saveNewAutomation} onCancel={() => setCreateOpen(false)} />
         </DialogContent>
       </Dialog>
     </div>
+
   );
 };
 
@@ -345,7 +351,7 @@ const CreateAutomationForm = ({ onSave, onCancel }: CreateAutomationFormProps) =
 
   const handleSave = () => {
     if (!name || !description || !action) return;
-    
+
     const option = intervalOptions.find(opt => opt.value === interval);
     onSave({
       name,
@@ -361,16 +367,33 @@ const CreateAutomationForm = ({ onSave, onCancel }: CreateAutomationFormProps) =
     <div className="space-y-4">
       <div>
         <Label htmlFor="new-name">Name</Label>
-        <Input id="new-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter automation name" />
+        <Input
+          id="new-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Enter automation name"
+          className="w-full"
+        />
       </div>
+
       <div>
         <Label htmlFor="new-description">Description</Label>
-        <Input id="new-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Describe what this automation does" />
+        <Input
+          id="new-description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Describe what this automation does"
+          className="w-full"
+        />
       </div>
+
       <div>
         <Label htmlFor="new-trigger">Trigger</Label>
-        <Select value={interval.toString()} onValueChange={(value) => setInterval(parseInt(value))}>
-          <SelectTrigger>
+        <Select
+          value={interval.toString()}
+          onValueChange={(value) => setInterval(parseInt(value))}
+        >
+          <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -382,13 +405,33 @@ const CreateAutomationForm = ({ onSave, onCancel }: CreateAutomationFormProps) =
           </SelectContent>
         </Select>
       </div>
+
       <div>
         <Label htmlFor="new-action">Action</Label>
-        <Input id="new-action" value={action} onChange={(e) => setAction(e.target.value)} placeholder="What action should be performed" />
+        <Input
+          id="new-action"
+          value={action}
+          onChange={(e) => setAction(e.target.value)}
+          placeholder="What action should be performed"
+          className="w-full"
+        />
       </div>
-      <div className="flex gap-2 pt-4">
-        <Button onClick={handleSave} className="flex-1" disabled={!name || !description || !action}>Create</Button>
-        <Button variant="outline" onClick={onCancel} className="flex-1">Cancel</Button>
+
+      <div className="flex flex-col sm:flex-row gap-2 pt-4">
+        <Button
+          onClick={handleSave}
+          className="w-full sm:flex-1"
+          disabled={!name || !description || !action}
+        >
+          Create
+        </Button>
+        <Button
+          variant="outline"
+          onClick={onCancel}
+          className="w-full sm:flex-1"
+        >
+          Cancel
+        </Button>
       </div>
     </div>
   );
@@ -430,21 +473,36 @@ const AutomationSettings = ({ automation, onSave, onCancel }: AutomationSettings
     <div className="space-y-4">
       <div>
         <Label htmlFor="name">Name</Label>
-        <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input
+          id="name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full"
+        />
       </div>
+
       <div>
         <Label htmlFor="description">Description</Label>
-        <Input id="description" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <Input
+          id="description"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="w-full"
+        />
       </div>
+
       <div>
         <Label htmlFor="trigger">Trigger</Label>
-        <Select value={interval.toString()} onValueChange={(value) => {
-          const selectedInterval = parseInt(value);
-          setInterval(selectedInterval);
-          const option = intervalOptions.find(opt => opt.value === selectedInterval);
-          if (option) setTrigger(option.label);
-        }}>
-          <SelectTrigger>
+        <Select
+          value={interval.toString()}
+          onValueChange={(value) => {
+            const selectedInterval = parseInt(value);
+            setInterval(selectedInterval);
+            const option = intervalOptions.find(opt => opt.value === selectedInterval);
+            if (option) setTrigger(option.label);
+          }}
+        >
+          <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -456,13 +514,24 @@ const AutomationSettings = ({ automation, onSave, onCancel }: AutomationSettings
           </SelectContent>
         </Select>
       </div>
+
       <div>
         <Label htmlFor="action">Action</Label>
-        <Input id="action" value={action} onChange={(e) => setAction(e.target.value)} />
+        <Input
+          id="action"
+          value={action}
+          onChange={(e) => setAction(e.target.value)}
+          className="w-full"
+        />
       </div>
-      <div className="flex gap-2 pt-4">
-        <Button onClick={handleSave} className="flex-1">Save</Button>
-        <Button variant="outline" onClick={onCancel} className="flex-1">Cancel</Button>
+
+      <div className="flex flex-col sm:flex-row gap-2 pt-4">
+        <Button onClick={handleSave} className="w-full sm:flex-1">
+          Save
+        </Button>
+        <Button variant="outline" onClick={onCancel} className="w-full sm:flex-1">
+          Cancel
+        </Button>
       </div>
     </div>
   );
